@@ -106,6 +106,17 @@ module archimedes_mist_top(
 `ifdef USE_ADC
 	input         AUDIO_IN,
 `endif
+`ifdef PIN_REFLECTION
+	output        joy_clk,
+   input         joy_xclk,
+	
+   output        joy_load,
+   input         joy_xload,
+   
+	input         joy_data,
+   output        joy_xdata,	
+`endif
+
 	input         UART_RX,
 	output        UART_TX
 
@@ -220,10 +231,25 @@ wire       ypbpr;
 wire       no_csync;
 wire[63:0] rtc;
 
+
+`ifdef PIN_REFLECTION
+
+assign joy_clk = joy_xclk;
+assign joy_load = joy_xload;
+assign joy_xdata = joy_data;
+
+`endif
+
+
 // the top file should generate the correct clocks for the machine
 
+
 clockgen CLOCKS(
+`ifdef USE_CLOCK_50
+	.inclk0 (CLOCK_50),
+`else
 	.inclk0	(CLOCK_27),
+`endif	
 	.c0		(SDRAM_CLK),// 120 MHz, shifted
 	.c1		(clk_mem), // 120 MHz
 	.c2      (clk_sys), // 40 MHz
@@ -425,7 +451,7 @@ mist_video #(.COLOR_DEPTH(4), .SD_HCNT_WIDTH(12), .OUT_COLOR_DEPTH(VGA_BITS)) mi
 	// 0 = HVSync 31KHz, 1 = CSync 15KHz
 	.scandoubler_disable ( ~scandoubler_en ),
 	// disable csync without scandoubler
-	.no_csync    ( no_csync   ),
+	.no_csync    ( 1   ),
 	// YPbPr always uses composite sync
 	.ypbpr       ( ypbpr      ),
 	// Rotate OSD [0] - rotate [1] - left or right
@@ -738,6 +764,7 @@ archimedes_top ARCHIMEDES(
 	.VIDBASECLK_O	( pixbaseclk_select ),
 	.VIDSYNCPOL_O	( )
 );
+
 
 wire        ram_ack     /* synthesis keep */ ;
 wire        ram_stb     /* synthesis keep */ ;
